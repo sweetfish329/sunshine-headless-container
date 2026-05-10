@@ -1,0 +1,26 @@
+services:
+  headless-sunshine:
+    image: ghcr.io/${GITHUB_REPOSITORY:-yourusername/yourrepo}:latest
+    container_name: headless-sunshine
+    restart: unless-stopped
+    # userns=keep-id is typically passed in Podman compose via user mapping
+    # but the exact mapping might vary based on the setup.
+    # device mappings
+    devices:
+      - "nvidia.com/gpu=all" # Adjust based on your Podman CDI setup for NVIDIA, or use /dev/dri
+      - "/dev/uinput:/dev/uinput:rwm"
+    cap_add:
+      - SYS_ADMIN
+    ipc: host
+    environment:
+      - PUID=1000 # Replace with $(id -u) on host
+      - PGID=1000 # Replace with $(id -g) on host
+      - TZ=Asia/Tokyo
+    volumes:
+      - /path/to/your/sunshine/config:/config
+      - /path/to/your/steam/data:/home/sunshine/.local/share/Steam
+    ports:
+      - "47990:47990/tcp"
+      - "47984-47989:47984-47989/tcp"
+      - "48010:48010/tcp"
+      - "47998-48000:47998-48000/udp"

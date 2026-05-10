@@ -1,6 +1,6 @@
 # Headless Sunshine Server for Podman
 
-This project provides a minimal container setup to run [Sunshine](https://app.lizardbyte.dev/Sunshine/) (a self-hosted game stream host for Moonlight) in a completely headless environment (no monitor, keyboard, or mouse connected). It uses an X11 dummy video driver and Openbox to create a virtual display, making it perfect for streaming to clients like Moonlight. Steam is also pre-installed.
+This project provides a minimal container setup to run [Sunshine](https://github.com/LizardByte/Sunshine) (Documentation: https://app.lizardbyte.dev/Sunshine/) (a self-hosted game stream host for Moonlight) in a completely headless environment (no monitor, keyboard, or mouse connected). It uses an X11 dummy video driver and Openbox to create a virtual display, making it perfect for streaming to clients like Moonlight. Steam is also pre-installed.
 
 ## Prerequisites
 
