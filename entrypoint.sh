@@ -271,11 +271,7 @@ launcher_item_app = $HOME/Desktop/steam.desktop
 launcher_item_app = $HOME/Desktop/lxterminal.desktop
 EOF
 
-    # Start the desktop panel (Tint2 Dock)
-    tint2 &
-    
-    # Start the desktop file manager (manages desktop icons)
-    pcmanfm --desktop &
+    # Tint2 and PCManFM will be dynamically launched/stopped by Sunshine prep-cmd scripts.
 
     # Create compatibility link for Wingo relative theme assets if not exists
     if [ ! -e "$HOME/data" ]; then
