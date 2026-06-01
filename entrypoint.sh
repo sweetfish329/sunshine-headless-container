@@ -130,8 +130,18 @@ EOF
     # Start the desktop file manager (manages desktop icons)
     pcmanfm --desktop &
 
+    # Create compatibility link for Wingo relative theme assets if not exists
+    if [ ! -e "$HOME/data" ]; then
+        ln -s /usr/share/wingo "$HOME/data"
+    fi
+
+    # Create wingo config if it does not exist
+    if [ ! -d "$HOME/.config/wingo" ]; then
+        wingo --write-config || true
+    fi
+
     # Start the lightweight window manager in the foreground to keep the session alive
-    exec openbox-session
+    exec wingo
 ' &
 DESKTOP_PID=$!
 

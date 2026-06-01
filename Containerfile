@@ -1,6 +1,15 @@
-# Use the official Sunshine image for Ubuntu 24.04
+# Global build arguments
 ARG SUNSHINE_VERSION=latest
 ARG SUNSHINE_OS=ubuntu-24.04
+
+# Multi-stage build to compile Wingo without polluting the final image
+FROM golang:latest AS builder
+ENV CGO_ENABLED=0
+RUN go install github.com/BurntSushi/wingo@latest && \
+    go install github.com/BurntSushi/wingo/wingo-cmd@latest && \
+    git clone --depth=1 https://github.com/BurntSushi/wingo.git /wingo-src
+
+# Use the official Sunshine image for Ubuntu 24.04
 FROM lizardbyte/sunshine:${SUNSHINE_VERSION}-${SUNSHINE_OS}
 
 # Avoid interactive prompts during apt
@@ -9,7 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Switch to root to install packages
 USER root
 
-# Install dependencies: X11 dummy driver, lightweight WM (Openbox), PulseAudio, and Steam
+# Install dependencies: X11 dummy driver, desktop environment utilities, PulseAudio, and Steam
 # Steam requires i386 architecture
 RUN dpkg --add-architecture i386 && \
     apt-get update && \
@@ -18,7 +27,6 @@ RUN dpkg --add-architecture i386 && \
         xserver-xorg-input-evdev \
         xserver-xorg-input-libinput \
         x11-xserver-utils \
-        openbox \
         lxpanel \
         pcmanfm \
         lxterminal \
@@ -31,6 +39,7 @@ RUN dpkg --add-architecture i386 && \
         wget \
         ca-certificates \
         fonts-noto-cjk \
+        fonts-dejavu-core \
         locales && \
     # Install Steam
     add-apt-repository multiverse && \
@@ -39,6 +48,18 @@ RUN dpkg --add-architecture i386 && \
     # Clean up
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
+
+# Copy Wingo binaries from builder stage
+COPY --from=builder /go/bin/wingo /usr/local/bin/wingo
+COPY --from=builder /go/bin/wingo-cmd /usr/local/bin/wingo-cmd
+
+# Copy Wingo assets and system-wide default configuration
+COPY --from=builder /wingo-src/data/ /usr/share/wingo/
+COPY --from=builder /wingo-src/config/ /etc/xdg/wingo/
+
+# Create system font compatibility link for Wingo
+RUN mkdir -p /usr/share/fonts && \
+    ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF
 
 # Generate Japanese locale
 RUN locale-gen ja_JP.UTF-8
@@ -71,6 +92,7 @@ ENV DISPLAY=:0
 EXPOSE 47990/tcp
 # Video/Audio/Control
 EXPOSE 47984-47989/tcp
+# Expose Sunshine input ports
 EXPOSE 48010/tcp
 EXPOSE 47998-48000/udp
 
