@@ -33,15 +33,20 @@ fi
 # Start dbus
 service dbus start || true
 
-# Optimize LXPanel template (remove pager, center align, request dynamic width for Mac-like Dock)
+# Optimize LXPanel template (remove pager, center align, request dynamic width for modern floating glass Dock)
 if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
     # 1. Remove the virtual desktop pager plugin
     perl -0777 -pe 's/Plugin \{\s*type = pager\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
     
-    # 2. Transform the taskbar into a dynamically sizing, centered macOS-style Dock
+    # 2. Transform the taskbar into a large, floating, semi-transparent macOS-style Dark Acrylic Dock
     sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/margin=0/margin=10/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/height=26/height=32/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/height=26/height=44/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/transparent=0/transparent=1/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/tintcolor=#000000/tintcolor=#1a1a1a/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/alpha=0/alpha=200/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/background=1/background=0/' /etc/xdg/lxpanel/default/panels/panel
     perl -0777 -pe 's/type = taskbar\n\s*expand=1/type = taskbar/g' -i /etc/xdg/lxpanel/default/panels/panel
 fi
 
