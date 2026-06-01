@@ -94,19 +94,19 @@ EOF
         chmod +x "$HOME/Desktop/steam.desktop"
     fi
 
-    # Web Browser Shortcut
-    if [ ! -f "$HOME/Desktop/epiphany.desktop" ]; then
-        cat <<EOF > "$HOME/Desktop/epiphany.desktop"
+    # Thorium Browser Shortcut
+    if [ ! -f "$HOME/Desktop/thorium.desktop" ]; then
+        cat <<EOF > "$HOME/Desktop/thorium.desktop"
 [Desktop Entry]
-Name=Web Browser (Native)
-Comment=Browse the Web
-Exec=epiphany-browser
-Icon=org.gnome.Epiphany
+Name=Thorium Browser
+Comment=Fastest Browser on Earth (AVX2 Optimized)
+Exec=gpu-run thorium-browser --no-sandbox
+Icon=thorium-browser
 Terminal=false
 Type=Application
 Categories=Network;WebBrowser;
 EOF
-        chmod +x "$HOME/Desktop/epiphany.desktop"
+        chmod +x "$HOME/Desktop/thorium.desktop"
     fi
 
     # Terminal Shortcut

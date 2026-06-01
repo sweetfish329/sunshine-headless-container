@@ -30,7 +30,6 @@ RUN dpkg --add-architecture i386 && \
         lxpanel \
         pcmanfm \
         lxterminal \
-        epiphany-browser \
         pulseaudio \
         dbus \
         sudo \
@@ -60,6 +59,13 @@ COPY --from=builder /wingo-src/config/ /etc/xdg/wingo/
 # Create system font compatibility link for Wingo
 RUN mkdir -p /usr/share/fonts && \
     ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF
+
+# Install Thorium Browser (Snap-free, highly optimized Chromium fork)
+RUN echo "deb [trusted=yes arch=amd64] https://dl.thorium.rocks/debian/ stable main" > /etc/apt/sources.list.d/thorium.list && \
+    apt-get update && \
+    apt-get install -y thorium-browser && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Generate Japanese locale
 RUN locale-gen ja_JP.UTF-8
