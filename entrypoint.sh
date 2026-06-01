@@ -202,22 +202,25 @@ EOF
 # Background 1: Main Panel container (semi-translucent glass with fine white border)
 rounded = 20
 border_width = 1
+border_sides = TBLR
 border_color = #ffffff 40
 background_color = #141414 180
 
-# Background 2: Active Task button (subtle highlight/glass glow)
-rounded = 8
-border_width = 1
-border_color = #ffffff 60
-background_color = #ffffff 40
+# Background 2: Active Task button (sleek bottom white active indicator line)
+rounded = 0
+border_width = 3
+border_sides = B
+border_color = #ffffff 200
+background_color = #000000 0
 
-# Background 3: Hovered/Running Task button (very subtle glass hover)
-rounded = 8
+# Background 3: Running Task button (subtle bottom line indicator)
+rounded = 0
 border_width = 1
-border_color = #ffffff 30
-background_color = #ffffff 20
+border_sides = B
+border_color = #ffffff 80
+background_color = #000000 0
 
-# Background 4: Launcher icon container (no background)
+# Background 4: Launcher container (fully transparent)
 rounded = 0
 border_width = 0
 background_color = #000000 0
@@ -225,13 +228,13 @@ background_color = #000000 0
 # --- Panel ---
 panel_items = LT
 panel_position = bottom center horizontal
+panel_size = 0 72
 panel_shrink = 1
 panel_margin = 0 16
 panel_padding = 12 8 8
 panel_background_id = 1
 panel_layer = normal
 panel_monitor = all
-primary_monitor_only = 0
 
 # --- Taskbar ---
 taskbar_mode = multi_desktop
@@ -241,23 +244,16 @@ taskbar_background_id = 0
 taskbar_active_background_id = 0
 taskbar_name = 0
 taskbar_hide_inactive_tasks = 0
-taskbar_hide_different_monitors = 0
-taskbar_always_show_active = 1
-taskbar_name_padding = 0 0
-taskbar_name_background_id = 0
-taskbar_name_active_background_id = 0
 
 # --- Tasks ---
 task_icon = 1
 task_text = 0
 task_centered = 1
 task_width = 72
-task_height = 72
-task_icon_size = 60
 task_padding = 6 6 6
-task_background_id = 0
+task_background_id = 3
 task_active_background_id = 2
-task_normal_background_id = 0
+task_normal_background_id = 3
 task_urgent_background_id = 3
 task_icon_asb = 100 0 0
 task_active_icon_asb = 100 0 0
@@ -265,14 +261,12 @@ task_active_icon_asb = 100 0 0
 # --- Launcher ---
 launcher_padding = 8 0 8
 launcher_background_id = 4
-launcher_icon_size = 60
 launcher_icon_asb = 100 0 0
 launcher_tooltip = 1
-launcher_item_effect = slide
-launcher_item = $HOME/Desktop/thorium.desktop
-launcher_item = $HOME/Desktop/pcmanfm.desktop
-launcher_item = $HOME/Desktop/steam.desktop
-launcher_item = $HOME/Desktop/lxterminal.desktop
+launcher_item_app = $HOME/Desktop/thorium.desktop
+launcher_item_app = $HOME/Desktop/pcmanfm.desktop
+launcher_item_app = $HOME/Desktop/steam.desktop
+launcher_item_app = $HOME/Desktop/lxterminal.desktop
 EOF
 
     # Start the desktop panel (Tint2 Dock)
