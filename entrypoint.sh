@@ -51,7 +51,7 @@ su - "$STEAM_USER" -s /bin/bash -c '
     export LC_ALL=ja_JP.UTF-8
     ORIGINS="${1:-https://localhost:47990}"
     exec sunshine system_tray=disabled "csrf_allowed_origins=${ORIGINS}" "${@:2}"
-' -- "$CSRF_ALLOWED_ORIGINS" "$@" &
+' -- "sunshine-shell" "$CSRF_ALLOWED_ORIGINS" "$@" &
 SUNSHINE_PID=$!
 
 # 2. Wait up to 10 seconds for Sunshine to successfully register the virtual devices
