@@ -35,6 +35,26 @@ service dbus start || true
 
 # LXPanel is replaced by Tint2, no template optimization is needed.
 
+# Create desktop-start and desktop-stop helper utilities
+cat <<'EOF' > /usr/local/bin/desktop-start
+#!/bin/bash
+export DISPLAY=:0
+pgrep tint2 >/dev/null || (setsid tint2 &)
+pgrep -f 'pcmanfm --desktop' >/dev/null || (setsid pcmanfm --desktop &)
+exit 0
+EOF
+chmod +x /usr/local/bin/desktop-start
+
+cat <<'EOF' > /usr/local/bin/desktop-stop
+#!/bin/bash
+export DISPLAY=:0
+pkill tint2 || true
+pkill -f 'pcmanfm --desktop' || true
+xsetroot -solid '#000000' || true
+exit 0
+EOF
+chmod +x /usr/local/bin/desktop-stop
+
 # Start X11 with dummy driver in the background
 export DISPLAY=:0
 export __GLX_VENDOR_LIBRARY_NAME=mesa
