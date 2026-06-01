@@ -124,6 +124,21 @@ EOF
         chmod +x "$HOME/Desktop/lxterminal.desktop"
     fi
 
+    # Configure PCManFM to launch executables immediately without prompting
+    mkdir -p "$HOME/.config/libfm"
+    if [ ! -f "$HOME/.config/libfm/libfm.conf" ]; then
+        cat <<EOF > "$HOME/.config/libfm/libfm.conf"
+[config]
+quick_exec=1
+EOF
+    else
+        if ! grep -q "quick_exec" "$HOME/.config/libfm/libfm.conf"; then
+            echo "quick_exec=1" >> "$HOME/.config/libfm/libfm.conf"
+        else
+            sed -i 's/quick_exec=.*/quick_exec=1/' "$HOME/.config/libfm/libfm.conf"
+        fi
+    fi
+
     # Start the desktop panel (start menu, taskbar)
     lxpanel &
     
