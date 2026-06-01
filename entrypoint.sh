@@ -33,9 +33,16 @@ fi
 # Start dbus
 service dbus start || true
 
-# Remove the virtual desktop pager plugin from LXPanel template
+# Optimize LXPanel template (remove pager, center align, request dynamic width for Mac-like Dock)
 if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
+    # 1. Remove the virtual desktop pager plugin
     perl -0777 -pe 's/Plugin \{\s*type = pager\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
+    
+    # 2. Transform the taskbar into a dynamically sizing, centered macOS-style Dock
+    sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/height=26/height=32/' /etc/xdg/lxpanel/default/panels/panel
+    perl -0777 -pe 's/type = taskbar\n\s*expand=1/type = taskbar/g' -i /etc/xdg/lxpanel/default/panels/panel
 fi
 
 # Start X11 with dummy driver in the background
