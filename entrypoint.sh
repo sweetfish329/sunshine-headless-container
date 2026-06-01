@@ -77,15 +77,17 @@ su - "$STEAM_USER" -s /bin/bash -c '
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
     
-    # Set premium Japanese font (M+ 1c) for GTK2 and GTK3 applications
+    # Set premium Japanese font (M+ 1c) and Papirus icon theme for GTK2 and GTK3 applications
     mkdir -p "$HOME/.config/gtk-3.0"
     cat <<EOF > "$HOME/.config/gtk-3.0/settings.ini"
 [Settings]
 gtk-font-name=M+ 1c 11
+gtk-icon-theme-name=Papirus-Dark
 EOF
 
     cat <<EOF > "$HOME/.gtkrc-2.0"
 gtk-font-name="M+ 1c 11"
+gtk-icon-theme-name="Papirus-Dark"
 EOF
 
     # Enforce PCManFM desktop icons auto-alignment to a clean grid (read-only to disable free dragging)
@@ -237,7 +239,7 @@ panel_layer = normal
 panel_monitor = all
 
 # --- Taskbar ---
-taskbar_mode = multi_desktop
+taskbar_mode = single_desktop
 taskbar_hide_if_empty = 0
 taskbar_padding = 8 0 8
 taskbar_background_id = 0

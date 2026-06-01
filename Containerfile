@@ -43,6 +43,7 @@ RUN dpkg --add-architecture i386 && \
         fonts-noto-cjk \
         fonts-dejavu-core \
         fonts-mplus \
+        papirus-icon-theme \
         locales && \
     # Install Steam
     add-apt-repository multiverse && \
