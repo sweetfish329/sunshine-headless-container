@@ -30,7 +30,7 @@ RUN dpkg --add-architecture i386 && \
         xserver-xorg-input-evdev \
         xserver-xorg-input-libinput \
         x11-xserver-utils \
-        lxpanel \
+        tint2 \
         pcmanfm \
         lxterminal \
         pulseaudio \

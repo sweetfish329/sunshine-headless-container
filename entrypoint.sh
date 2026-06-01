@@ -33,26 +33,7 @@ fi
 # Start dbus
 service dbus start || true
 
-# Optimize LXPanel template (remove pager/cpu monitor, center align, request dynamic width for modern floating glass Dock)
-if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
-    # 1. Remove the virtual desktop pager plugin
-    perl -0777 -pe 's/Plugin \{\s*type = pager\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
-    
-    # 2. Remove the CPU monitor plugin
-    perl -0777 -pe 's/Plugin \{\s*type = cpu\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
-    
-    # 3. Transform the taskbar into a large, floating, semi-transparent macOS-style Dark Acrylic Dock
-    sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/margin=0/margin=10/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/height=26/height=72/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i '/height=72/a \    iconsize=64' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/transparent=0/transparent=1/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/tintcolor=#000000/tintcolor=#1a1a1a/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/alpha=0/alpha=200/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/background=1/background=0/' /etc/xdg/lxpanel/default/panels/panel
-    perl -0777 -pe 's/type = taskbar\n\s*expand=1/type = taskbar/g' -i /etc/xdg/lxpanel/default/panels/panel
-fi
+# LXPanel is replaced by Tint2, no template optimization is needed.
 
 # Start X11 with dummy driver in the background
 export DISPLAY=:0
@@ -181,6 +162,22 @@ EOF
         chmod +x "$HOME/Desktop/lxterminal.desktop"
     fi
 
+    # File Manager Shortcut
+    if [ ! -f "$HOME/Desktop/pcmanfm.desktop" ]; then
+        cat <<EOF > "$HOME/Desktop/pcmanfm.desktop"
+[Desktop Entry]
+Name=File Manager
+Name[ja]=ファイルマネージャ
+Comment=Browse files
+Exec=pcmanfm
+Icon=system-file-manager
+Terminal=false
+Type=Application
+Categories=System;Utility;
+EOF
+        chmod +x "$HOME/Desktop/pcmanfm.desktop"
+    fi
+
     # Configure PCManFM to launch executables immediately without prompting
     mkdir -p "$HOME/.config/libfm"
     if [ ! -f "$HOME/.config/libfm/libfm.conf" ]; then
@@ -196,8 +193,90 @@ EOF
         fi
     fi
 
-    # Start the desktop panel (start menu, taskbar)
-    lxpanel &
+    # Create a stunning premium glassmorphic Tint2 Dock configuration
+    mkdir -p "$HOME/.config/tint2"
+    cat <<EOF > "$HOME/.config/tint2/tint2rc"
+# Tint2 config file for a high-end macOS-style glassmorphic Dock
+
+# --- Backgrounds ---
+# Background 1: Main Panel container (semi-translucent glass with fine white border)
+rounded = 20
+border_width = 1
+border_color = #ffffff 40
+background_color = #141414 180
+
+# Background 2: Active Task button (subtle highlight/glass glow)
+rounded = 8
+border_width = 1
+border_color = #ffffff 60
+background_color = #ffffff 40
+
+# Background 3: Hovered/Running Task button (very subtle glass hover)
+rounded = 8
+border_width = 1
+border_color = #ffffff 30
+background_color = #ffffff 20
+
+# Background 4: Launcher icon container (no background)
+rounded = 0
+border_width = 0
+background_color = #000000 0
+
+# --- Panel ---
+panel_items = LT
+panel_position = bottom center horizontal
+panel_shrink = 1
+panel_margin = 0 16
+panel_padding = 12 8 8
+panel_background_id = 1
+panel_layer = normal
+panel_monitor = all
+primary_monitor_only = 0
+
+# --- Taskbar ---
+taskbar_mode = multi_desktop
+taskbar_hide_if_empty = 0
+taskbar_padding = 8 0 8
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_inactive_tasks = 0
+taskbar_hide_different_monitors = 0
+taskbar_always_show_active = 1
+taskbar_name_padding = 0 0
+taskbar_name_background_id = 0
+taskbar_name_active_background_id = 0
+
+# --- Tasks ---
+task_icon = 1
+task_text = 0
+task_centered = 1
+task_width = 72
+task_height = 72
+task_icon_size = 60
+task_padding = 6 6 6
+task_background_id = 0
+task_active_background_id = 2
+task_normal_background_id = 0
+task_urgent_background_id = 3
+task_icon_asb = 100 0 0
+task_active_icon_asb = 100 0 0
+
+# --- Launcher ---
+launcher_padding = 8 0 8
+launcher_background_id = 4
+launcher_icon_size = 60
+launcher_icon_asb = 100 0 0
+launcher_tooltip = 1
+launcher_item_effect = slide
+launcher_item = $HOME/Desktop/thorium.desktop
+launcher_item = $HOME/Desktop/pcmanfm.desktop
+launcher_item = $HOME/Desktop/steam.desktop
+launcher_item = $HOME/Desktop/lxterminal.desktop
+EOF
+
+    # Start the desktop panel (Tint2 Dock)
+    tint2 &
     
     # Start the desktop file manager (manages desktop icons)
     pcmanfm --desktop &
