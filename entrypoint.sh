@@ -23,6 +23,13 @@ fi
 # Ensure all files in home directory are owned by the steam user
 chown -R "$STEAM_USER":"$GROUP_ID" "/home/$STEAM_USER" || true
 
+# Sync apps.json to the mounted config folder if it exists
+if [ -d /config ] || [ -e /config ]; then
+    mkdir -p /config
+    cp -f /usr/share/sunshine/apps.json /config/apps.json || true
+    chown -R "$USER_ID":"$GROUP_ID" /config || true
+fi
+
 
 # Ensure /run/pulse permissions
 if [ ! -d /run/pulse ]; then
