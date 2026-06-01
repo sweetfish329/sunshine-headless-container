@@ -19,6 +19,10 @@ RUN dpkg --add-architecture i386 && \
         xserver-xorg-input-libinput \
         x11-xserver-utils \
         openbox \
+        lxpanel \
+        pcmanfm \
+        lxterminal \
+        epiphany-browser \
         pulseaudio \
         dbus \
         sudo \
@@ -45,6 +49,10 @@ ENV LC_ALL=ja_JP.UTF-8
 # Mock zenity to bypass steam-installer prompts
 RUN echo '#!/bin/bash\nexit 0' > /usr/local/bin/zenity && \
     chmod +x /usr/local/bin/zenity
+
+# Create gpu-run utility to offload OpenGL/Vulkan rendering to NVIDIA GPU
+RUN echo '#!/bin/bash\nexport __NV_PRIME_RENDER_OFFLOAD=1\nexport __GLX_VENDOR_LIBRARY_NAME=nvidia\nexport __VK_LAYER_NV_optimus=NVIDIA_only\nexec "$@"' > /usr/local/bin/gpu-run && \
+    chmod +x /usr/local/bin/gpu-run
 
 # Add dummy X server configuration
 COPY xorg.conf /etc/X11/xorg.conf

@@ -65,7 +65,7 @@ for i in $(seq 1 10); do
     sleep 1
 done
 
-# 3. Now that Xorg has reloaded and bound the uinput devices, start PulseAudio, Openbox, and Steam!
+# 3. Now that Xorg has reloaded and bound the uinput devices, start PulseAudio and the Desktop Environment!
 su - "$STEAM_USER" -s /bin/bash -c '
     export DISPLAY=:0
     export LANG=ja_JP.UTF-8
@@ -76,17 +76,67 @@ su - "$STEAM_USER" -s /bin/bash -c '
     # Start PulseAudio
     pulseaudio --start --exit-idle-time=-1 --system=false
 
-    # Start a lightweight window manager
-    openbox-session &
-    sleep 1
+    # Create Desktop directory and shortcuts if not exists
+    mkdir -p "$HOME/Desktop"
+    
+    # Steam Shortcut
+    if [ ! -f "$HOME/Desktop/steam.desktop" ]; then
+        cat <<EOF > "$HOME/Desktop/steam.desktop"
+[Desktop Entry]
+Name=Steam
+Comment=Play games on Steam
+Exec=steam -cef-disable-gpu -cef-disable-gpu-compositing
+Icon=steam
+Terminal=false
+Type=Application
+Categories=Game;
+EOF
+        chmod +x "$HOME/Desktop/steam.desktop"
+    fi
 
-    # Start Steam in the background (runs silently and re-uses existing Xorg connection)
-    exec steam -silent -cef-disable-gpu -cef-disable-gpu-compositing
+    # Web Browser Shortcut
+    if [ ! -f "$HOME/Desktop/epiphany.desktop" ]; then
+        cat <<EOF > "$HOME/Desktop/epiphany.desktop"
+[Desktop Entry]
+Name=Web Browser (Native)
+Comment=Browse the Web
+Exec=epiphany-browser
+Icon=org.gnome.Epiphany
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+EOF
+        chmod +x "$HOME/Desktop/epiphany.desktop"
+    fi
+
+    # Terminal Shortcut
+    if [ ! -f "$HOME/Desktop/lxterminal.desktop" ]; then
+        cat <<EOF > "$HOME/Desktop/lxterminal.desktop"
+[Desktop Entry]
+Name=Terminal
+Comment=Use the command line
+Exec=lxterminal
+Icon=lxterminal
+Terminal=false
+Type=Application
+Categories=System;Utility;TerminalEmulator;
+EOF
+        chmod +x "$HOME/Desktop/lxterminal.desktop"
+    fi
+
+    # Start the desktop panel (start menu, taskbar)
+    lxpanel &
+    
+    # Start the desktop file manager (manages desktop icons)
+    pcmanfm --desktop &
+
+    # Start the lightweight window manager in the foreground to keep the session alive
+    exec openbox-session
 ' &
-STEAM_PID=$!
+DESKTOP_PID=$!
 
 # Handle SIGTERM/SIGINT by forwarding them to the background processes
-trap 'kill -TERM $XORG_PID $SUNSHINE_PID $STEAM_PID 2>/dev/null' TERM INT
+trap 'kill -TERM $XORG_PID $SUNSHINE_PID $DESKTOP_PID 2>/dev/null' TERM INT
 
 # Wait for the main background processes to keep container alive
 wait $SUNSHINE_PID $XORG_PID
