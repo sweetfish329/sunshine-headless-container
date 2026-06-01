@@ -42,7 +42,8 @@ if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
     sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/margin=0/margin=10/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/height=26/height=56/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/height=26/height=72/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i '/height=72/a \    iconsize=64' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/transparent=0/transparent=1/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/tintcolor=#000000/tintcolor=#1a1a1a/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/alpha=0/alpha=200/' /etc/xdg/lxpanel/default/panels/panel
