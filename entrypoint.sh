@@ -33,12 +33,15 @@ fi
 # Start dbus
 service dbus start || true
 
-# Optimize LXPanel template (remove pager, center align, request dynamic width for modern floating glass Dock)
+# Optimize LXPanel template (remove pager/cpu monitor, center align, request dynamic width for modern floating glass Dock)
 if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
     # 1. Remove the virtual desktop pager plugin
     perl -0777 -pe 's/Plugin \{\s*type = pager\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
     
-    # 2. Transform the taskbar into a large, floating, semi-transparent macOS-style Dark Acrylic Dock
+    # 2. Remove the CPU monitor plugin
+    perl -0777 -pe 's/Plugin \{\s*type = cpu\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
+    
+    # 3. Transform the taskbar into a large, floating, semi-transparent macOS-style Dark Acrylic Dock
     sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/margin=0/margin=10/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
@@ -66,6 +69,7 @@ xhost +local: || true
 su - "$STEAM_USER" -s /bin/bash -c '
     export DISPLAY=:0
     export LANG=ja_JP.UTF-8
+    export LANGUAGE=ja_JP:ja
     export LC_ALL=ja_JP.UTF-8
     ORIGINS="${1:-https://localhost:47990}"
     exec sunshine system_tray=disabled "csrf_allowed_origins=${ORIGINS}" "${@:2}"
@@ -87,10 +91,22 @@ done
 su - "$STEAM_USER" -s /bin/bash -c '
     export DISPLAY=:0
     export LANG=ja_JP.UTF-8
+    export LANGUAGE=ja_JP:ja
     export LC_ALL=ja_JP.UTF-8
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
     
+    # Set premium Japanese font (M+ 1c) for GTK2 and GTK3 applications
+    mkdir -p "$HOME/.config/gtk-3.0"
+    cat <<EOF > "$HOME/.config/gtk-3.0/settings.ini"
+[Settings]
+gtk-font-name=M+ 1c 11
+EOF
+
+    cat <<EOF > "$HOME/.gtkrc-2.0"
+gtk-font-name="M+ 1c 11"
+EOF
+
     # Enforce PCManFM desktop icons auto-alignment to a clean grid (read-only to disable free dragging)
     mkdir -p "$HOME/.config/pcmanfm/default"
     rm -f "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
@@ -101,7 +117,7 @@ wallpaper_common=1
 desktop_bg=#000000
 desktop_fg=#ffffff
 desktop_shadow=#000000
-desktop_font=Sans 12
+desktop_font=M+ 1c 12
 show_wm_menu=0
 sort=name;ascending;
 show_documents=0

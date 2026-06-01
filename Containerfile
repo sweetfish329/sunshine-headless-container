@@ -18,6 +18,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Switch to root to install packages
 USER root
 
+# Disable dpkg language excluder to allow installing Japanese translations
+RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes
+
 # Install dependencies: X11 dummy driver, desktop environment utilities, PulseAudio, and Steam
 # Steam requires i386 architecture
 RUN dpkg --add-architecture i386 && \
@@ -39,6 +42,7 @@ RUN dpkg --add-architecture i386 && \
         ca-certificates \
         fonts-noto-cjk \
         fonts-dejavu-core \
+        fonts-mplus \
         locales && \
     # Install Steam
     add-apt-repository multiverse && \
