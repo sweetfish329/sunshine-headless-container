@@ -1,0 +1,33 @@
+{
+  "env": {
+    "PATH": "$(PATH):$(HOME)/.local/bin"
+  },
+  "apps": [
+    {
+      "name": "Desktop",
+      "image-path": "desktop.png",
+      "auto-detach": true,
+      "elevated": false,
+      "exclude-global-prep-cmd": false,
+      "exit-timeout": 5,
+      "wait-all": true
+    },
+    {
+      "name": "STEAM",
+      "image-path": "steam.png",
+      "auto-detach": true,
+      "detached": [
+        "setsid steam -cef-disable-gpu -cef-disable-gpu-compositing steam://open/bigpicture"
+      ],
+      "prep-cmd": [
+        {
+          "do": "",
+          "undo": "setsid steam steam://close/bigpicture"
+        }
+      ],
+      "exclude-global-prep-cmd": false,
+      "exit-timeout": 5,
+      "wait-all": true
+    }
+  ]
+}

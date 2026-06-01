@@ -42,7 +42,7 @@ if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
     sed -i 's/allign=left/allign=center/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/margin=0/margin=10/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/widthtype=percent/widthtype=request/' /etc/xdg/lxpanel/default/panels/panel
-    sed -i 's/height=26/height=44/' /etc/xdg/lxpanel/default/panels/panel
+    sed -i 's/height=26/height=56/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/transparent=0/transparent=1/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/tintcolor=#000000/tintcolor=#1a1a1a/' /etc/xdg/lxpanel/default/panels/panel
     sed -i 's/alpha=0/alpha=200/' /etc/xdg/lxpanel/default/panels/panel
@@ -90,6 +90,29 @@ su - "$STEAM_USER" -s /bin/bash -c '
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
     
+    # Enforce PCManFM desktop icons auto-alignment to a clean grid (read-only to disable free dragging)
+    mkdir -p "$HOME/.config/pcmanfm/default"
+    rm -f "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
+    cat <<EOF > "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
+[*]
+wallpaper_mode=color
+wallpaper_common=1
+desktop_bg=#000000
+desktop_fg=#ffffff
+desktop_shadow=#000000
+desktop_font=Sans 12
+show_wm_menu=0
+sort=name;ascending;
+show_documents=0
+show_trash=0
+show_mounts=0
+EOF
+    chmod 444 "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
+
+    # Initialize/overwrite Sunshine apps configuration
+    mkdir -p "$HOME/.config/sunshine"
+    cp -f /usr/share/sunshine/apps.json "$HOME/.config/sunshine/apps.json"
+
     # Start PulseAudio
     pulseaudio --start --exit-idle-time=-1 --system=false
 

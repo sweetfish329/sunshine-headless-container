@@ -67,6 +67,10 @@ RUN echo "deb [trusted=yes arch=amd64] https://dl.thorium.rocks/debian/ stable m
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
+# Copy custom default Sunshine applications and icon
+COPY desktop.png /usr/share/sunshine/desktop.png
+COPY apps.json /usr/share/sunshine/apps.json
+
 # Generate Japanese locale
 RUN locale-gen ja_JP.UTF-8
 ENV LANG=ja_JP.UTF-8
