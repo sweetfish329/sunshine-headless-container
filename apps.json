@@ -7,6 +7,12 @@
       "name": "Desktop",
       "image-path": "/usr/share/sunshine/desktop.png",
       "auto-detach": true,
+      "prep-cmd": [
+        {
+          "do": "pgrep tint2 >/dev/null || (DISPLAY=:0 setsid tint2 &); pgrep -f 'pcmanfm --desktop' >/dev/null || (DISPLAY=:0 setsid pcmanfm --desktop &)",
+          "undo": ""
+        }
+      ],
       "elevated": false,
       "exclude-global-prep-cmd": false,
       "exit-timeout": 5,
@@ -21,8 +27,8 @@
       ],
       "prep-cmd": [
         {
-          "do": "",
-          "undo": "setsid steam steam://close/bigpicture"
+          "do": "pkill tint2 || true; pkill -f 'pcmanfm --desktop' || true",
+          "undo": "pgrep tint2 >/dev/null || (DISPLAY=:0 setsid tint2 &); pgrep -f 'pcmanfm --desktop' >/dev/null || (DISPLAY=:0 setsid pcmanfm --desktop &)"
         }
       ],
       "exclude-global-prep-cmd": false,
