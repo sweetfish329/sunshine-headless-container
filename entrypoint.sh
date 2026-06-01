@@ -100,7 +100,7 @@ EOF
 [Desktop Entry]
 Name=Thorium Browser
 Comment=Fastest Browser on Earth (AVX2 Optimized)
-Exec=gpu-run thorium-browser --no-sandbox
+Exec=gpu-run thorium-browser
 Icon=thorium-browser
 Terminal=false
 Type=Application
