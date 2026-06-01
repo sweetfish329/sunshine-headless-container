@@ -33,6 +33,11 @@ fi
 # Start dbus
 service dbus start || true
 
+# Remove the virtual desktop pager plugin from LXPanel template
+if [ -f /etc/xdg/lxpanel/default/panels/panel ]; then
+    perl -0777 -pe 's/Plugin \{\s*type = pager\s*\}\n//g' -i /etc/xdg/lxpanel/default/panels/panel
+fi
+
 # Start X11 with dummy driver in the background
 export DISPLAY=:0
 export __GLX_VENDOR_LIBRARY_NAME=mesa
