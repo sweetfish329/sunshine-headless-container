@@ -150,7 +150,8 @@ EOF
     rm -f "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
     cat <<EOF > "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
 [*]
-wallpaper_mode=color
+wallpaper_mode=stretch
+wallpaper=$HOME/sunshine_desktop.png
 wallpaper_common=1
 desktop_bg=#000000
 desktop_fg=#ffffff
