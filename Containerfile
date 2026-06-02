@@ -43,7 +43,11 @@ RUN dpkg --add-architecture i386 && \
         fonts-noto-cjk \
         fonts-dejavu-core \
         fonts-mplus \
+        fonts-ipaexfont \
         papirus-icon-theme \
+        fcitx5 \
+        fcitx5-mozc \
+        dbus-x11 \
         locales && \
     # Install Steam
     add-apt-repository multiverse && \
@@ -61,9 +65,10 @@ COPY --from=builder /go/bin/wingo-cmd /usr/local/bin/wingo-cmd
 COPY --from=builder /wingo-src/data/ /usr/share/wingo/
 COPY --from=builder /wingo-src/config/ /etc/xdg/wingo/
 
-# Create system font compatibility link for Wingo
+# Create system font compatibility link for Wingo and rebuild font cache
 RUN mkdir -p /usr/share/fonts && \
-    ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF
+    ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF && \
+    fc-cache -fv
 
 # Install Thorium Browser (Snap-free, highly optimized Chromium fork)
 RUN echo "deb [trusted=yes arch=amd64] https://dl.thorium.rocks/debian/ stable main" > /etc/apt/sources.list.d/thorium.list && \

@@ -79,6 +79,10 @@ su - "$STEAM_USER" -s /bin/bash -c '
     export LANG=ja_JP.UTF-8
     export LANGUAGE=ja_JP:ja
     export LC_ALL=ja_JP.UTF-8
+    export GTK_IM_MODULE=fcitx
+    export QT_IM_MODULE=fcitx
+    export XMODIFIERS=@im=fcitx
+    export INPUT_METHOD=fcitx
     ORIGINS="${1:-https://localhost:47990}"
     exec sunshine system_tray=disabled "csrf_allowed_origins=${ORIGINS}" "${@:2}"
 ' -- "sunshine-shell" "$CSRF_ALLOWED_ORIGINS" "$@" &
@@ -101,6 +105,10 @@ su - "$STEAM_USER" -s /bin/bash -c '
     export LANG=ja_JP.UTF-8
     export LANGUAGE=ja_JP:ja
     export LC_ALL=ja_JP.UTF-8
+    export GTK_IM_MODULE=fcitx
+    export QT_IM_MODULE=fcitx
+    export XMODIFIERS=@im=fcitx
+    export INPUT_METHOD=fcitx
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
     
@@ -116,6 +124,26 @@ EOF
 gtk-font-name="M+ 1c 11"
 gtk-icon-theme-name="Papirus-Dark"
 EOF
+
+    # Configure Fcitx5 to enable Mozc (Japanese input) by default
+    mkdir -p "$HOME/.config/fcitx5"
+    cat <<EOF > "$HOME/.config/fcitx5/profile"
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=keyboard-us
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=mozc
+Layout=
+EOF
+
+    # Start the Japanese input method (Fcitx5)
+    fcitx5 -d &
 
     # Enforce PCManFM desktop icons auto-alignment to a clean grid (read-only to disable free dragging)
     mkdir -p "$HOME/.config/pcmanfm/default"
