@@ -5,7 +5,7 @@
   "apps": [
     {
       "name": "Desktop",
-      "image-path": "/usr/share/sunshine/desktop.png",
+      "image-path": "@HOME@/sunshine_desktop.png",
       "auto-detach": true,
       "prep-cmd": [
         {

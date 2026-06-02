@@ -21,12 +21,20 @@ else
 fi
 
 # Ensure all files in home directory are owned by the steam user
-chown -R "$STEAM_USER":"$GROUP_ID" "/home/$STEAM_USER" || true
+USER_HOME="/home/$STEAM_USER"
+chown -R "$STEAM_USER":"$GROUP_ID" "$USER_HOME" || true
 
-# Sync apps.json to the mounted config folder if it exists
+# Ensure a default custom desktop icon exists at ~/sunshine_desktop.png if the user hasn't provided one
+if [ ! -f "$USER_HOME/sunshine_desktop.png" ]; then
+    cp -f /usr/share/sunshine/desktop.png "$USER_HOME/sunshine_desktop.png" || true
+    chown "$STEAM_USER":"$GROUP_ID" "$USER_HOME/sunshine_desktop.png" || true
+fi
+
+# Sync apps.json to the mounted config folder if it exists, substituting @HOME@ with the real home path
 if [ -d /config ] || [ -e /config ]; then
     mkdir -p /config
     cp -f /usr/share/sunshine/apps.json /config/apps.json || true
+    sed -i "s|@HOME@|$USER_HOME|g" /config/apps.json || true
     chown -R "$USER_ID":"$GROUP_ID" /config || true
 fi
 
@@ -150,8 +158,7 @@ EOF
     rm -f "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
     cat <<EOF > "$HOME/.config/pcmanfm/default/desktop-items-0.conf"
 [*]
-wallpaper_mode=stretch
-wallpaper=$HOME/sunshine_desktop.png
+wallpaper_mode=color
 wallpaper_common=1
 desktop_bg=#000000
 desktop_fg=#ffffff
@@ -168,6 +175,7 @@ EOF
     # Initialize/overwrite Sunshine apps configuration
     mkdir -p "$HOME/.config/sunshine"
     cp -f /usr/share/sunshine/apps.json "$HOME/.config/sunshine/apps.json"
+    sed -i "s|@HOME@|$HOME|g" "$HOME/.config/sunshine/apps.json" || true
 
     # Start PulseAudio
     pulseaudio --start --exit-idle-time=-1 --system=false
