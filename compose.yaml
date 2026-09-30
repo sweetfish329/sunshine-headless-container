@@ -13,10 +13,11 @@ services:
       - "/dev/uhid:/dev/uhid:rwm" # Required for libvirtualhid virtual gamepad/input emulation
     cap_add:
       - SYS_ADMIN
+      - SYS_NICE
     ipc: host
     environment:
-      - PUID=1000 # Replace with $(id -u) on host
-      - PGID=1000 # Replace with $(id -g) on host
+      - PUID=1001 # Matches $(id -u) on host
+      - PGID=1001 # Matches $(id -g) on host
       - TZ=Asia/Tokyo
       - CSRF_ALLOWED_ORIGINS=https://localhost:47990,https://yourdomain.com:47990 # Add your domain here to allow Web UI access
     volumes:

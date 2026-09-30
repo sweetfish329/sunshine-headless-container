@@ -1,5 +1,5 @@
 # Global build arguments
-ARG SUNSHINE_VERSION=latest
+ARG SUNSHINE_VERSION=v2025.923.33222
 ARG SUNSHINE_OS=ubuntu-24.04
 
 # Multi-stage build to compile Wingo without polluting the final image
