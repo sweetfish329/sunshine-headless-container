@@ -98,7 +98,7 @@ SUNSHINE_PID=$!
 
 # 2. Wait up to 10 seconds for Sunshine to successfully register the virtual devices
 for i in $(seq 1 10); do
-    if grep -q "passthrough" /sys/class/input/event*/device/name 2>/dev/null; then
+    if grep -qiE "passthrough|virtualhid|sunshine" /sys/class/input/event*/device/name 2>/dev/null || grep -qiE "libvirtualhid" /sys/class/input/event*/device/phys 2>/dev/null; then
         sleep 1 # Give it another second to fully initialize
         echo "Virtual input devices detected! Triggering Xorg SIGHUP reload..."
         kill -HUP $XORG_PID || true

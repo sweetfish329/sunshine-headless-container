@@ -20,25 +20,25 @@ It utilizes an X11 dummy video driver and Openbox to create a virtual display, m
 - **Podman**: Installed on the host (supports rootless mode).
 - **NVIDIA GPU & Drivers**: Proprietary drivers installed on the host (e.g., v550+).
 - **NVIDIA Container Toolkit (CDI)**: Configured on the host to expose GPU devices to Podman.
-- **uinput**: The `uinput` kernel module must be loaded on the host to allow Sunshine to emulate gamepad, keyboard, and mouse controls.
+- **uinput & uhid**: The `uinput` and `uhid` kernel modules must be loaded on the host to allow Sunshine's `libvirtualhid` backend to emulate gamepad, keyboard, and mouse controls.
 
-### 1. Load `uinput` on the Host
+### 1. Load `uinput` and `uhid` on the Host
 
-Load the module manually:
+Load the modules manually:
 ```bash
-sudo modprobe uinput
+sudo modprobe uinput uhid
 ```
 
-To load it automatically on boot, add it to your modules configuration:
+To load them automatically on boot, add them to your modules configuration:
 ```bash
-echo "uinput" | sudo tee /etc/modules-load.d/uinput.conf
+printf "uinput\nuhid\n" | sudo tee /etc/modules-load.d/uinput.conf
 ```
 
 ### 2. Configure Host Udev Rules for Input Perms
-Ensure the user running the Podman container has read/write permissions to `/dev/uinput` and Sunshine virtual inputs. Create a host-side udev rule:
+Ensure the user running the Podman container has read/write permissions to `/dev/uinput`, `/dev/uhid`, and Sunshine virtual inputs. Create a host-side udev rule:
 
 ```bash
-echo 'KERNEL=="uinput", MODE="0660", GROUP="your_podman_group"' | sudo tee /etc/udev/rules.d/99-uinput.rules
+echo 'KERNEL=="uinput|uhid", MODE="0660", GROUP="your_podman_group"' | sudo tee /etc/udev/rules.d/99-uinput.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
@@ -59,6 +59,7 @@ services:
       - "nvidia.com/gpu=all"                         # Passes GPU via NVIDIA CDI
       - "/dev/nvidia-modeset:/dev/nvidia-modeset:rwm" # CRITICAL: Enables Vulkan surface/swapchain queries (fixes Proton crash -13)
       - "/dev/uinput:/dev/uinput:rwm"                # Emulated inputs
+      - "/dev/uhid:/dev/uhid:rwm"                    # Required for libvirtualhid gamepads
     cap_add:
       - SYS_ADMIN                                    # Required for namespace and device binding
     ipc: host                                        # Improves rendering/X11 performance
@@ -101,6 +102,7 @@ podman run -d \
   --device nvidia.com/gpu=all \
   --device /dev/nvidia-modeset:/dev/nvidia-modeset:rwm \
   --device /dev/uinput:/dev/uinput:rwm \
+  --device /dev/uhid:/dev/uhid:rwm \
   --cap-add=SYS_ADMIN \
   --ipc=host \
   -e PUID=$(id -u) \

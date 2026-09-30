@@ -10,6 +10,7 @@ services:
       - "nvidia.com/gpu=all" # Adjust based on your Podman CDI setup for NVIDIA, or use /dev/dri
       - "/dev/nvidia-modeset:/dev/nvidia-modeset:rwm" # Crucial for Vulkan/DXVK presentation support in headless containers
       - "/dev/uinput:/dev/uinput:rwm"
+      - "/dev/uhid:/dev/uhid:rwm" # Required for libvirtualhid virtual gamepad/input emulation
     cap_add:
       - SYS_ADMIN
     ipc: host
