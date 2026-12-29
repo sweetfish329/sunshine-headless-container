@@ -19,6 +19,8 @@ func userEnv(ru *runtimeUser, mesa bool) []string {
 		"HOME=" + ru.home,
 		"USER=" + ru.name,
 		"LOGNAME=" + ru.name,
+		"XDG_RUNTIME_DIR=" + ru.runtimeDir,
+		"PULSE_SERVER=unix:" + ru.runtimeDir + "/pulse/native",
 		"DISPLAY=:0",
 		"LANG=ja_JP.UTF-8",
 		"LANGUAGE=ja_JP:ja",
@@ -57,15 +59,116 @@ func userCmd(ru *runtimeUser, mesa bool, name string, args ...string) *exec.Cmd 
 	return cmd
 }
 
-func waitForX11(timeout time.Duration) error {
+func startXorg(confPath string, nvidiaDirect bool) (*exec.Cmd, chan error, error) {
+	args := []string{
+		"-noreset",
+		"-nolisten", "tcp",
+		"+extension", "GLX",
+		"+extension", "RANDR",
+		"+extension", "RENDER",
+		"-logfile", "/tmp/xorg.log",
+		"-config", confPath,
+		":0",
+	}
+	cmd := exec.Command("Xorg", args...)
+	cmd.Env = append(os.Environ(), "DISPLAY=:0")
+	if !nvidiaDirect {
+		cmd.Env = append(cmd.Env,
+			"__GLX_VENDOR_LIBRARY_NAME=mesa",
+			"__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+		)
+	}
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		return nil, nil, err
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	return cmd, done, nil
+}
+
+func waitForX11(done <-chan error, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
+		select {
+		case err := <-done:
+			return fmt.Errorf("Xorg exited early: %v", err)
+		default:
+		}
 		if _, err := os.Stat("/tmp/.X11-unix/X0"); err == nil {
-			return nil
+			check := exec.Command("xrandr")
+			check.Env = append(os.Environ(), "DISPLAY=:0")
+			if check.Run() == nil {
+				return nil
+			}
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return fmt.Errorf("timed out waiting for /tmp/.X11-unix/X0")
+	return fmt.Errorf("timed out waiting for X11")
+}
+
+func startPipeWire(ru *runtimeUser, track func(*exec.Cmd)) {
+	pwCmd := userCmd(ru, false, "pipewire")
+	if err := pwCmd.Start(); err != nil {
+		log.Printf("[audio] warning: start pipewire: %v", err)
+		return
+	}
+	track(pwCmd)
+	go func() { _ = pwCmd.Wait() }()
+
+	time.Sleep(200 * time.Millisecond)
+
+	pwPulseCmd := userCmd(ru, false, "pipewire-pulse")
+	if err := pwPulseCmd.Start(); err != nil {
+		log.Printf("[audio] warning: start pipewire-pulse: %v", err)
+	} else {
+		track(pwPulseCmd)
+		go func() { _ = pwPulseCmd.Wait() }()
+	}
+
+	wpCmd := userCmd(ru, false, "wireplumber")
+	if err := wpCmd.Start(); err != nil {
+		log.Printf("[audio] warning: start wireplumber: %v", err)
+	} else {
+		track(wpCmd)
+		go func() { _ = wpCmd.Wait() }()
+	}
+
+	// Wait for PulseAudio compatibility server on PipeWire
+	ready := false
+	for i := 0; i < 50; i++ {
+		check := userCmd(ru, false, "pactl", "info")
+		check.Stdout = nil
+		check.Stderr = nil
+		if check.Run() == nil {
+			ready = true
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if !ready {
+		log.Printf("[audio] warning: pipewire-pulse did not become ready in time")
+		return
+	}
+
+	// Ensure persistent headless null sink exists and is default
+	sinksCmd := userCmd(ru, false, "pactl", "list", "short", "sinks")
+	sinksCmd.Stdout = nil
+	sinksOut, _ := sinksCmd.Output()
+	if !strings.Contains(string(sinksOut), "\theadless\t") {
+		load := userCmd(ru, false, "pactl", "load-module", "module-null-sink",
+			"sink_name=headless", "sink_properties=device.description=Headless")
+		load.Stdout = nil
+		if err := load.Run(); err != nil {
+			log.Printf("[audio] warning: load headless null-sink: %v", err)
+		}
+	}
+	setDef := userCmd(ru, false, "pactl", "set-default-sink", "headless")
+	setDef.Stdout = nil
+	_ = setDef.Run()
+	log.Printf("[audio] PipeWire ready with default sink 'headless'")
 }
 
 func main() {
@@ -97,61 +200,68 @@ func main() {
 		managedMu.Unlock()
 	}
 
-	// 2. Start Xorg with dummy driver
-	xorgCmd := exec.Command("Xorg",
-		"-noreset",
-		"+extension", "GLX",
-		"+extension", "RANDR",
-		"+extension", "RENDER",
-		"-logfile", "/tmp/xorg.log",
-		"-config", "/etc/X11/xorg.conf",
-		":0",
-	)
-	xorgCmd.Env = append(os.Environ(),
-		"DISPLAY=:0",
-		"__GLX_VENDOR_LIBRARY_NAME=mesa",
-		"__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
-	)
-	xorgCmd.Stdout = os.Stdout
-	xorgCmd.Stderr = os.Stderr
-	xorgCmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := xorgCmd.Start(); err != nil {
+	// 2. Start Xorg (prefer direct NVIDIA driver, fallback to dummy if unavailable or fails)
+	xorgConf, nvidiaDirect := configureXorg()
+	xorgCmd, xorgDone, err := startXorg(xorgConf, nvidiaDirect)
+	if err != nil {
 		log.Fatalf("[entrypoint] start Xorg: %v", err)
+	}
+	if err := waitForX11(xorgDone, 10*time.Second); err != nil {
+		if nvidiaDirect {
+			log.Printf("[entrypoint] NVIDIA direct Xorg failed (%v), falling back to dummy driver", err)
+			if xorgCmd.Process != nil {
+				_ = syscall.Kill(-xorgCmd.Process.Pid, syscall.SIGTERM)
+			}
+			_ = os.Remove("/tmp/.X0-lock")
+			_ = os.Remove("/tmp/.X11-unix/X0")
+			nvidiaDirect = false
+			xorgCmd, xorgDone, err = startXorg("/etc/X11/xorg.conf", false)
+			if err != nil {
+				log.Fatalf("[entrypoint] start fallback Xorg: %v", err)
+			}
+			if err := waitForX11(xorgDone, 5*time.Second); err != nil {
+				log.Printf("[entrypoint] warning: %v", err)
+			}
+		} else {
+			log.Printf("[entrypoint] warning: %v", err)
+		}
 	}
 	track(xorgCmd)
 
-	if err := waitForX11(5 * time.Second); err != nil {
-		log.Printf("[entrypoint] warning: %v", err)
-	}
 	xhost := exec.Command("xhost", "+local:")
 	xhost.Env = append(os.Environ(), "DISPLAY=:0")
 	_ = xhost.Run()
 
-	// 3. Start Sunshine
+	// 3. Start PipeWire audio BEFORE Sunshine so Sunshine sees the headless sink immediately
+	startPipeWire(ru, track)
+
+	// 4. Start Sunshine
 	origins := os.Getenv("CSRF_ALLOWED_ORIGINS")
 	if origins == "" {
 		origins = "https://localhost:47990"
 	}
-	sunshineArgs := append([]string{
+	sunshineArgs := []string{
 		"system_tray=disabled",
 		"csrf_allowed_origins=" + origins,
-	}, os.Args[1:]...)
+	}
+	if capEnv := strings.TrimSpace(os.Getenv("SUNSHINE_CAPTURE")); capEnv != "" {
+		sunshineArgs = append(sunshineArgs, "capture="+capEnv)
+	}
+	sunshineArgs = append(sunshineArgs, os.Args[1:]...)
 	sunshineCmd := userCmd(ru, false, "sunshine", sunshineArgs...)
 	if err := sunshineCmd.Start(); err != nil {
 		log.Fatalf("[entrypoint] start sunshine: %v", err)
 	}
 	track(sunshineCmd)
 
-	// 4. Start desktop services (fcitx5, PulseAudio, xfwm4)
-	fcitxCmd := userCmd(ru, true, "fcitx5", "-d")
+	// 5. Start desktop services (fcitx5, xfwm4)
+	useMesa := !nvidiaDirect
+	fcitxCmd := userCmd(ru, useMesa, "fcitx5", "-d")
 	if err := fcitxCmd.Start(); err == nil {
 		go func() { _ = fcitxCmd.Wait() }()
 	}
 
-	paCmd := userCmd(ru, true, "pulseaudio", "--start", "--exit-idle-time=-1", "--system=false")
-	_ = paCmd.Run()
-
-	wmCmd := userCmd(ru, true, "xfwm4", "--compositor=off")
+	wmCmd := userCmd(ru, useMesa, "xfwm4", "--compositor=off")
 	if err := wmCmd.Start(); err != nil {
 		log.Printf("[entrypoint] warning: start xfwm4: %v", err)
 	} else {
@@ -168,28 +278,34 @@ func main() {
 			steamArgs = append(steamArgs, "-cef-disable-gpu", "-cef-disable-gpu-compositing")
 		}
 		steamCmd := userCmd(ru, false, "/usr/games/steam", steamArgs...)
-		steamCmd.Env = append(steamCmd.Env,
-			"__NV_PRIME_RENDER_OFFLOAD=1",
-			"__GLX_VENDOR_LIBRARY_NAME=nvidia",
-			"__VK_LAYER_NV_optimus=NVIDIA_only",
-		)
+		if !nvidiaDirect {
+			steamCmd.Env = append(steamCmd.Env,
+				"__NV_PRIME_RENDER_OFFLOAD=1",
+				"__GLX_VENDOR_LIBRARY_NAME=nvidia",
+				"__VK_LAYER_NV_optimus=NVIDIA_only",
+			)
+		}
 		if err := steamCmd.Start(); err != nil {
 			log.Printf("[entrypoint] warning: preload steam: %v", err)
 		} else {
-			log.Printf("[entrypoint] preloading Steam silently in background with NVIDIA offload (pid=%d)", steamCmd.Process.Pid)
+			mode := "NVIDIA direct"
+			if !nvidiaDirect {
+				mode = "NVIDIA offload"
+			}
+			log.Printf("[entrypoint] preloading Steam silently in background with %s (pid=%d)", mode, steamCmd.Process.Pid)
 			track(steamCmd)
 			go func() { _ = steamCmd.Wait() }()
 		}
 	}
 
-	// 5. Supervise critical processes (Sunshine & Xorg) and handle shutdown signals
+	// 6. Supervise critical processes (Sunshine & Xorg) and handle shutdown signals
 	type exitEvent struct {
 		name string
 		err  error
 	}
 	exitCh := make(chan exitEvent, 2)
 	go func() { exitCh <- exitEvent{"sunshine", sunshineCmd.Wait()} }()
-	go func() { exitCh <- exitEvent{"Xorg", xorgCmd.Wait()} }()
+	go func() { exitCh <- exitEvent{"Xorg", <-xorgDone} }()
 
 	sigCh := make(chan os.Signal, 2)
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)

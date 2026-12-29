@@ -2,8 +2,16 @@
 set -e
 export DISPLAY=:0
 
+OUTPUT="$(xrandr --query | awk '/ connected/{print $1; exit}')"
+
 if [ "${1:-}" = "reset" ]; then
-    xrandr --output DUMMY0 --mode 1920x1080 2>/dev/null || true
+    if [ -z "$OUTPUT" ]; then
+        xrandr --fb 1920x1080 2>/dev/null || true
+    else
+        xrandr --output "$OUTPUT" --mode 1920x1080_60 2>/dev/null \
+            || xrandr --output "$OUTPUT" --mode 1920x1080 2>/dev/null \
+            || true
+    fi
     exit 0
 fi
 
@@ -22,15 +30,36 @@ case "$FPS" in ''|*[!0-9]*) FPS=60 ;; esac
 [ "$FPS" -lt 30 ] && FPS=30
 [ "$FPS" -gt 240 ] && FPS=240
 
-MODE_NAME="${W}x${H}_${FPS}"
-
-if ! xrandr | grep -q " ${MODE_NAME} "; then
-    MODELINE=$(gtf "$W" "$H" "$FPS" | awk '/Modeline/{$1=""; $2=""; sub(/^  */, ""); print}')
-    if [ -n "$MODELINE" ]; then
-        xrandr --newmode "$MODE_NAME" $MODELINE 2>/dev/null || true
-        xrandr --addmode DUMMY0 "$MODE_NAME" 2>/dev/null || true
-    fi
+# NVIDIA headless mode (UseDisplayDevice "none") has no RandR outputs; resize the framebuffer directly.
+if [ -z "$OUTPUT" ]; then
+    xrandr --fb "${W}x${H}" 2>/dev/null || true
+    exit 0
 fi
 
-xrandr --output DUMMY0 --mode "$MODE_NAME" 2>/dev/null || xrandr --output DUMMY0 --mode 1920x1080 2>/dev/null || true
+MODE_NAME="${W}x${H}_${FPS}"
+BASE_MODE="${W}x${H}"
+
+if xrandr --query | grep -qE "^[[:space:]]+${MODE_NAME}[[:space:]]"; then
+    xrandr --output "$OUTPUT" --mode "$MODE_NAME" 2>/dev/null && exit 0
+fi
+
+if [ "$FPS" = "60" ] && xrandr --query | grep -qE "^[[:space:]]+${BASE_MODE}[[:space:]]"; then
+    xrandr --output "$OUTPUT" --mode "$BASE_MODE" 2>/dev/null && exit 0
+fi
+
+if command -v cvt >/dev/null 2>&1; then
+    MODELINE="$(cvt "$W" "$H" "$FPS" | awk '/^Modeline/{$1=""; $2=""; sub(/^  */, ""); print}')"
+else
+    MODELINE="$(gtf "$W" "$H" "$FPS" | awk '/Modeline/{$1=""; $2=""; sub(/^  */, ""); print}')"
+fi
+
+if [ -n "$MODELINE" ]; then
+    xrandr --newmode "$MODE_NAME" $MODELINE 2>/dev/null || true
+    xrandr --addmode "$OUTPUT" "$MODE_NAME" 2>/dev/null || true
+fi
+
+xrandr --output "$OUTPUT" --mode "$MODE_NAME" 2>/dev/null \
+    || xrandr --output "$OUTPUT" --mode 1920x1080_60 2>/dev/null \
+    || xrandr --output "$OUTPUT" --mode 1920x1080 2>/dev/null \
+    || true
 exit 0

@@ -18,11 +18,12 @@ import (
 var templatesFS embed.FS
 
 type runtimeUser struct {
-	name   string
-	uid    uint32
-	gid    uint32
-	groups []uint32
-	home   string
+	name       string
+	uid        uint32
+	gid        uint32
+	groups     []uint32
+	home       string
+	runtimeDir string
 }
 
 func envUint32(key string, def uint32) uint32 {
@@ -70,11 +71,12 @@ func resolveUser() (*runtimeUser, error) {
 		home = filepath.Join("/home", u.Username)
 	}
 	return &runtimeUser{
-		name:   u.Username,
-		uid:    uid,
-		gid:    gid,
-		groups: groups,
-		home:   home,
+		name:       u.Username,
+		uid:        uid,
+		gid:        gid,
+		groups:     groups,
+		home:       home,
+		runtimeDir: fmt.Sprintf("/run/user/%d", uid),
 	}, nil
 }
 
@@ -153,9 +155,10 @@ func setupSystemAndUser(ru *runtimeUser) {
 		chownRecursive("/config", uid, gid)
 	}
 
-	// Ensure /run/pulse permissions
-	_ = os.MkdirAll("/run/pulse", 0755)
-	chownRecursive("/run/pulse", uid, gid)
+	// Ensure XDG_RUNTIME_DIR for PipeWire and session sockets
+	_ = os.MkdirAll(ru.runtimeDir, 0700)
+	_ = os.Chmod(ru.runtimeDir, 0700)
+	_ = os.Chown(ru.runtimeDir, uid, gid)
 
 	// Install helper utilities
 	_ = os.WriteFile("/usr/local/bin/desktop-start", mustTemplate("desktop-start"), 0755)
@@ -212,4 +215,95 @@ func setupSystemAndUser(ru *runtimeUser) {
 
 	// Ensure ~/.config ownership
 	chownRecursive(filepath.Join(ru.home, ".config"), uid, gid)
+}
+
+// configureXorg generates a headless NVIDIA Xorg config when the NVIDIA Xorg
+// driver and a sm_75+ GPU are available (or XORG_DRIVER=nvidia is forced).
+// On older GPUs (< 7.5, e.g. Pascal GTX 1060), NvFBC CUDA color conversion
+// requires sm_75+ while UseDisplayDevice "none" has no RandR outputs for x11
+// capture, so it automatically falls back to /etc/X11/xorg.conf (dummy driver
+// + NVIDIA PRIME offload).
+func configureXorg() (string, bool) {
+	driverEnv := strings.ToLower(strings.TrimSpace(os.Getenv("XORG_DRIVER")))
+	if driverEnv == "dummy" {
+		log.Printf("[xorg] XORG_DRIVER=dummy set, using dummy driver")
+		return "/etc/X11/xorg.conf", false
+	}
+
+	if _, err := os.Stat("/usr/lib/xorg/modules/drivers/nvidia_drv.so"); err != nil {
+		log.Printf("[xorg] nvidia_drv.so not found, falling back to dummy driver")
+		return "/etc/X11/xorg.conf", false
+	}
+
+	out, err := exec.Command("nvidia-smi", "--query-gpu=pci.bus_id,compute_cap", "--format=csv,noheader").Output()
+	if err != nil {
+		log.Printf("[xorg] nvidia-smi unavailable (%v), falling back to dummy driver", err)
+		return "/etc/X11/xorg.conf", false
+	}
+
+	firstLine := strings.TrimSpace(strings.Split(strings.TrimSpace(string(out)), "\n")[0])
+	fields := strings.Split(firstLine, ",")
+	bdf := strings.TrimSpace(fields[0])
+	if driverEnv != "nvidia" && len(fields) >= 2 {
+		capStr := strings.TrimSpace(fields[1])
+		var major, minor int
+		if _, err := fmt.Sscanf(capStr, "%d.%d", &major, &minor); err == nil {
+			if major < 7 || (major == 7 && minor < 5) {
+				log.Printf("[xorg] GPU compute capability %s < 7.5 (NvFBC requires sm_75+); using dummy driver + NVIDIA offload", capStr)
+				return "/etc/X11/xorg.conf", false
+			}
+		}
+	}
+	// Expected format: 00000000:01:00.0 (domain:bus:slot.func)
+	parts := strings.Split(bdf, ":")
+	if len(parts) != 3 {
+		log.Printf("[xorg] unexpected PCI BusID %q, falling back to dummy driver", bdf)
+		return "/etc/X11/xorg.conf", false
+	}
+	slotFunc := strings.Split(parts[2], ".")
+	if len(slotFunc) != 2 {
+		log.Printf("[xorg] unexpected PCI slot.func %q, falling back to dummy driver", parts[2])
+		return "/etc/X11/xorg.conf", false
+	}
+	bus, err1 := strconv.ParseUint(parts[1], 16, 32)
+	slot, err2 := strconv.ParseUint(slotFunc[0], 16, 32)
+	fn, err3 := strconv.ParseUint(slotFunc[1], 16, 32)
+	if err1 != nil || err2 != nil || err3 != nil {
+		log.Printf("[xorg] failed to parse PCI BusID %q, falling back to dummy driver", bdf)
+		return "/etc/X11/xorg.conf", false
+	}
+
+	busID := fmt.Sprintf("PCI:%d:%d:%d", bus, slot, fn)
+	conf := fmt.Sprintf(`Section "ServerLayout"
+    Identifier "HeadlessLayout"
+    Screen 0 "Screen0"
+EndSection
+
+Section "Device"
+    Identifier "Device0"
+    Driver "nvidia"
+    BusID "%s"
+    Option "AllowEmptyInitialConfiguration" "True"
+    Option "UseDisplayDevice" "none"
+EndSection
+
+Section "Screen"
+    Identifier "Screen0"
+    Device "Device0"
+    DefaultDepth 24
+    SubSection "Display"
+        Depth 24
+        Virtual 1920 1080
+    EndSubSection
+EndSection
+`, busID)
+
+	confPath := "/etc/X11/xorg.conf.nvidia"
+	if err := os.WriteFile(confPath, []byte(conf), 0644); err != nil {
+		log.Printf("[xorg] failed to write %s (%v), falling back to dummy driver", confPath, err)
+		return "/etc/X11/xorg.conf", false
+	}
+
+	log.Printf("[xorg] configured headless NVIDIA Xorg on %s (%s)", bdf, busID)
+	return confPath, true
 }

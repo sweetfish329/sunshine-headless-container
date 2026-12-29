@@ -21,7 +21,7 @@ USER root
 # Disable dpkg language excluder to allow installing Japanese translations
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes
 
-# Install dependencies: X11 dummy driver, desktop environment utilities, PulseAudio, and Steam
+# Install dependencies: X11, desktop environment utilities, PipeWire, and Steam
 # Steam requires i386 architecture
 RUN dpkg --add-architecture i386 && \
     apt-get update && \
@@ -30,11 +30,15 @@ RUN dpkg --add-architecture i386 && \
         xserver-xorg-input-evdev \
         xserver-xorg-input-libinput \
         x11-xserver-utils \
+        xcvt \
         xfwm4 \
         tint2 \
         pcmanfm \
         lxterminal \
-        pulseaudio \
+        pipewire \
+        pipewire-pulse \
+        wireplumber \
+        pulseaudio-utils \
         dbus \
         sudo \
         software-properties-common \
