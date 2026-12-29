@@ -1,0 +1,36 @@
+#!/bin/bash
+set -e
+export DISPLAY=:0
+
+if [ "${1:-}" = "reset" ]; then
+    xrandr --output DUMMY0 --mode 1920x1080 2>/dev/null || true
+    exit 0
+fi
+
+W="${SUNSHINE_CLIENT_WIDTH:-1920}"
+H="${SUNSHINE_CLIENT_HEIGHT:-1080}"
+FPS="${SUNSHINE_CLIENT_FPS:-60}"
+
+# Validate numeric bounds
+case "$W" in ''|*[!0-9]*) W=1920 ;; esac
+case "$H" in ''|*[!0-9]*) H=1080 ;; esac
+case "$FPS" in ''|*[!0-9]*) FPS=60 ;; esac
+[ "$W" -lt 640 ] && W=640
+[ "$W" -gt 4096 ] && W=4096
+[ "$H" -lt 480 ] && H=480
+[ "$H" -gt 4096 ] && H=4096
+[ "$FPS" -lt 30 ] && FPS=30
+[ "$FPS" -gt 240 ] && FPS=240
+
+MODE_NAME="${W}x${H}_${FPS}"
+
+if ! xrandr | grep -q " ${MODE_NAME} "; then
+    MODELINE=$(gtf "$W" "$H" "$FPS" | awk '/Modeline/{$1=""; $2=""; sub(/^  */, ""); print}')
+    if [ -n "$MODELINE" ]; then
+        xrandr --newmode "$MODE_NAME" $MODELINE 2>/dev/null || true
+        xrandr --addmode DUMMY0 "$MODE_NAME" 2>/dev/null || true
+    fi
+fi
+
+xrandr --output DUMMY0 --mode "$MODE_NAME" 2>/dev/null || xrandr --output DUMMY0 --mode 1920x1080 2>/dev/null || true
+exit 0

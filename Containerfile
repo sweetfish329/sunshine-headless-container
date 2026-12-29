@@ -1,13 +1,16 @@
 # Global build arguments
-ARG SUNSHINE_VERSION=v2025.923.33222
+ARG SUNSHINE_VERSION=master
 ARG SUNSHINE_OS=ubuntu-24.04
+ARG THORIUM_ARCH=AVX2
 
-# Multi-stage build to compile Wingo without polluting the final image
-FROM golang:latest AS builder
+# Multi-stage build to compile Wingo and entrypoint without polluting the final image
+FROM golang:1.27.5 AS builder
 ENV CGO_ENABLED=0
 RUN go install github.com/BurntSushi/wingo@latest && \
     go install github.com/BurntSushi/wingo/wingo-cmd@latest && \
     git clone --depth=1 https://github.com/BurntSushi/wingo.git /wingo-src
+COPY entrypoint /entrypoint-src
+RUN cd /entrypoint-src && go vet ./... && go build -trimpath -ldflags="-s -w" -o /opt/bin/entrypoint .
 
 # Use the official Sunshine image for Ubuntu 24.04
 FROM lizardbyte/sunshine:${SUNSHINE_VERSION}-${SUNSHINE_OS}
@@ -70,10 +73,15 @@ RUN mkdir -p /usr/share/fonts && \
     ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF && \
     fc-cache -fv
 
-# Install Thorium Browser (Snap-free, highly optimized Chromium fork)
-RUN echo "deb [trusted=yes arch=amd64] https://dl.thorium.rocks/debian/ stable main" > /etc/apt/sources.list.d/thorium.list && \
+# Install Thorium Browser (latest AVX2 release from gz83/thorium)
+ARG THORIUM_ARCH=AVX2
+RUN THORIUM_URL=$(curl -fsSL https://api.github.com/repos/gz83/thorium/releases/latest \
+        | grep -oE "https://[^\"]+_?${THORIUM_ARCH}\.deb" | head -n 1) && \
+    test -n "$THORIUM_URL" && \
+    curl -fSL "$THORIUM_URL" -o /tmp/thorium.deb && \
     apt-get update && \
-    apt-get install -y thorium-browser && \
+    apt-get install -y --no-install-recommends /tmp/thorium.deb && \
+    rm -f /tmp/thorium.deb && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -98,9 +106,8 @@ RUN echo '#!/bin/bash\nexport __NV_PRIME_RENDER_OFFLOAD=1\nexport __GLX_VENDOR_L
 # Add dummy X server configuration
 COPY xorg.conf /etc/X11/xorg.conf
 
-# Add the entrypoint script
-COPY entrypoint.sh /opt/bin/entrypoint.sh
-RUN chmod +x /opt/bin/entrypoint.sh
+# Add the unified Go entrypoint binary (PID 1 supervisor + input relay)
+COPY --from=builder /opt/bin/entrypoint /opt/bin/entrypoint
 
 # Ensure the sunshine user exists and has a home directory (or use whatever user lizardbyte/sunshine uses)
 # We will use the default user from the sunshine image or run as root/specified user.
@@ -117,4 +124,4 @@ EXPOSE 48010/tcp
 EXPOSE 47998-48000/udp
 
 # Set the entrypoint
-ENTRYPOINT ["/opt/bin/entrypoint.sh"]
+ENTRYPOINT ["/opt/bin/entrypoint"]

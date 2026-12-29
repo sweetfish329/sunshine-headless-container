@@ -1,0 +1,5 @@
+#!/bin/bash
+export DISPLAY=:0
+pgrep tint2 >/dev/null || (setsid tint2 &)
+pgrep -f 'pcmanfm --desktop' >/dev/null || (setsid pcmanfm --desktop &)
+exit 0
