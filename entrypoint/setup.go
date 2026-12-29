@@ -163,7 +163,6 @@ func setupSystemAndUser(ru *runtimeUser) {
 	// Install helper utilities
 	_ = os.WriteFile("/usr/local/bin/desktop-start", mustTemplate("desktop-start"), 0755)
 	_ = os.WriteFile("/usr/local/bin/desktop-stop", mustTemplate("desktop-stop"), 0755)
-	_ = os.WriteFile("/usr/local/bin/sunshine-resize", mustTemplate("sunshine-resize"), 0755)
 
 	// GTK2 / GTK3 themes & Japanese font
 	_ = writeFileOwned(filepath.Join(ru.home, ".config/gtk-3.0/settings.ini"), mustTemplate("gtk3-settings.ini"), 0644, uid, gid)

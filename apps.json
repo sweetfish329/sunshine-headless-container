@@ -9,10 +9,6 @@
       "auto-detach": true,
       "prep-cmd": [
         {
-          "do": "sunshine-resize",
-          "undo": "sunshine-resize reset"
-        },
-        {
           "do": "desktop-start",
           "undo": "desktop-stop"
         }
@@ -30,10 +26,6 @@
         "setsid gpu-run /usr/games/steam steam://open/bigpicture"
       ],
       "prep-cmd": [
-        {
-          "do": "sunshine-resize",
-          "undo": "sunshine-resize reset"
-        },
         {
           "do": "desktop-stop",
           "undo": "desktop-stop"
