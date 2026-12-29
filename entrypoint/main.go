@@ -33,6 +33,13 @@ func userEnv(ru *runtimeUser, mesa bool) []string {
 	if tz := os.Getenv("TZ"); tz != "" {
 		env = append(env, "TZ="+tz)
 	}
+	// Run 32-bit Windows games through Proton's 64-bit WoW64 layer by default
+	// so 64-bit-only container GPU drivers (e.g. CDI without i386 NVIDIA libs) work.
+	wow64 := strings.TrimSpace(os.Getenv("PROTON_USE_WOW64"))
+	if wow64 == "" {
+		wow64 = "1"
+	}
+	env = append(env, "PROTON_USE_WOW64="+wow64)
 	if mesa {
 		env = append(env,
 			"__GLX_VENDOR_LIBRARY_NAME=mesa",
