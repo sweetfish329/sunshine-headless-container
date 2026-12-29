@@ -13,6 +13,13 @@ import (
 	"time"
 )
 
+func envOrDefault(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
 func userEnv(ru *runtimeUser, mesa bool) []string {
 	env := []string{
 		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games",
@@ -22,6 +29,7 @@ func userEnv(ru *runtimeUser, mesa bool) []string {
 		"XDG_RUNTIME_DIR=" + ru.runtimeDir,
 		"PULSE_SERVER=unix:" + ru.runtimeDir + "/pulse/native",
 		"DISPLAY=:0",
+		"SDL_VIDEODRIVER=" + envOrDefault("SDL_VIDEODRIVER", "x11"),
 		"LANG=ja_JP.UTF-8",
 		"LANGUAGE=ja_JP:ja",
 		"LC_ALL=ja_JP.UTF-8",
@@ -29,21 +37,29 @@ func userEnv(ru *runtimeUser, mesa bool) []string {
 		"QT_IM_MODULE=fcitx",
 		"XMODIFIERS=@im=fcitx",
 		"INPUT_METHOD=fcitx",
+		// Proton / DXVK / NVIDIA shader cache optimizations (persisted under ~/.cache and ~/.nv)
+		"PROTON_USE_WOW64=" + envOrDefault("PROTON_USE_WOW64", "1"),
+		"PROTON_ENABLE_NVAPI=" + envOrDefault("PROTON_ENABLE_NVAPI", "1"),
+		"DXVK_STATE_CACHE=" + envOrDefault("DXVK_STATE_CACHE", "1"),
+		"DXVK_STATE_CACHE_PATH=" + envOrDefault("DXVK_STATE_CACHE_PATH", ru.home+"/.cache/dxvk"),
+		"__GL_SHADER_DISK_CACHE=1",
+		"__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1",
+		"__GL_SHADER_DISK_CACHE_SIZE=" + envOrDefault("__GL_SHADER_DISK_CACHE_SIZE", "1073741824"),
 	}
 	if tz := os.Getenv("TZ"); tz != "" {
 		env = append(env, "TZ="+tz)
 	}
-	// Run 32-bit Windows games through Proton's 64-bit WoW64 layer by default
-	// so 64-bit-only container GPU drivers (e.g. CDI without i386 NVIDIA libs) work.
-	wow64 := strings.TrimSpace(os.Getenv("PROTON_USE_WOW64"))
-	if wow64 == "" {
-		wow64 = "1"
-	}
-	env = append(env, "PROTON_USE_WOW64="+wow64)
 	if mesa {
 		env = append(env,
 			"__GLX_VENDOR_LIBRARY_NAME=mesa",
 			"__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json",
+		)
+	} else if _, err := os.Stat("/etc/vulkan/icd.d/nvidia_icd.json"); err == nil {
+		// Pin Vulkan ICD to NVIDIA so games never fall back to CPU Lavapipe (lvp_icd.json)
+		icd := envOrDefault("VK_DRIVER_FILES", "/etc/vulkan/icd.d/nvidia_icd.json")
+		env = append(env,
+			"VK_DRIVER_FILES="+icd,
+			"VK_ICD_FILENAMES="+icd,
 		)
 	}
 	return env

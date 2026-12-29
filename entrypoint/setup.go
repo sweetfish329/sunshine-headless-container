@@ -160,6 +160,11 @@ func setupSystemAndUser(ru *runtimeUser) {
 	_ = os.Chmod(ru.runtimeDir, 0700)
 	_ = os.Chown(ru.runtimeDir, uid, gid)
 
+	// Ensure persistent DXVK shader cache directory exists
+	dxvkCache := filepath.Join(ru.home, ".cache/dxvk")
+	_ = os.MkdirAll(dxvkCache, 0755)
+	_ = os.Chown(dxvkCache, uid, gid)
+
 	// Install helper utilities
 	_ = os.WriteFile("/usr/local/bin/desktop-start", mustTemplate("desktop-start"), 0755)
 	_ = os.WriteFile("/usr/local/bin/desktop-stop", mustTemplate("desktop-stop"), 0755)
