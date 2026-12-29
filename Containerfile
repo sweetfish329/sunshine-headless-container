@@ -3,12 +3,9 @@ ARG SUNSHINE_VERSION=master
 ARG SUNSHINE_OS=ubuntu-24.04
 ARG THORIUM_ARCH=AVX2
 
-# Multi-stage build to compile Wingo and entrypoint without polluting the final image
+# Multi-stage build to compile entrypoint without polluting the final image
 FROM golang:1.27.5 AS builder
 ENV CGO_ENABLED=0
-RUN go install github.com/BurntSushi/wingo@latest && \
-    go install github.com/BurntSushi/wingo/wingo-cmd@latest && \
-    git clone --depth=1 https://github.com/BurntSushi/wingo.git /wingo-src
 COPY entrypoint /entrypoint-src
 RUN cd /entrypoint-src && go vet ./... && go build -trimpath -ldflags="-s -w" -o /opt/bin/entrypoint .
 
@@ -33,6 +30,7 @@ RUN dpkg --add-architecture i386 && \
         xserver-xorg-input-evdev \
         xserver-xorg-input-libinput \
         x11-xserver-utils \
+        xfwm4 \
         tint2 \
         pcmanfm \
         lxterminal \
@@ -60,15 +58,7 @@ RUN dpkg --add-architecture i386 && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy Wingo binaries from builder stage
-COPY --from=builder /go/bin/wingo /usr/local/bin/wingo
-COPY --from=builder /go/bin/wingo-cmd /usr/local/bin/wingo-cmd
-
-# Copy Wingo assets and system-wide default configuration
-COPY --from=builder /wingo-src/data/ /usr/share/wingo/
-COPY --from=builder /wingo-src/config/ /etc/xdg/wingo/
-
-# Create system font compatibility link for Wingo and rebuild font cache
+# Rebuild font cache
 RUN mkdir -p /usr/share/fonts && \
     ln -s /usr/share/fonts/truetype/dejavu /usr/share/fonts/TTF && \
     fc-cache -fv
@@ -85,8 +75,7 @@ RUN THORIUM_URL=$(curl -fsSL https://api.github.com/repos/gz83/thorium/releases/
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy custom default Sunshine applications and icon
-COPY desktop.png /usr/share/sunshine/desktop.png
+# Copy custom default Sunshine applications
 COPY apps.json /usr/share/sunshine/apps.json
 
 # Generate Japanese locale

@@ -210,13 +210,6 @@ func setupSystemAndUser(ru *runtimeUser) {
 	tint2 := strings.ReplaceAll(string(mustTemplate("tint2rc")), "@HOME@", ru.home)
 	_ = writeFileOwned(filepath.Join(ru.home, ".config/tint2/tint2rc"), []byte(tint2), 0644, uid, gid)
 
-	// Wingo data symlink
-	wingoData := filepath.Join(ru.home, "data")
-	if _, err := os.Lstat(wingoData); os.IsNotExist(err) {
-		_ = os.Symlink("/usr/share/wingo", wingoData)
-		_ = os.Lchown(wingoData, uid, gid)
-	}
-
 	// Ensure ~/.config ownership
 	chownRecursive(filepath.Join(ru.home, ".config"), uid, gid)
 }

@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -143,7 +142,7 @@ func main() {
 	}
 	track(sunshineCmd)
 
-	// 4. Start desktop services (fcitx5, PulseAudio, Wingo)
+	// 4. Start desktop services (fcitx5, PulseAudio, xfwm4)
 	fcitxCmd := userCmd(ru, true, "fcitx5", "-d")
 	if err := fcitxCmd.Start(); err == nil {
 		go func() { _ = fcitxCmd.Wait() }()
@@ -152,16 +151,12 @@ func main() {
 	paCmd := userCmd(ru, true, "pulseaudio", "--start", "--exit-idle-time=-1", "--system=false")
 	_ = paCmd.Run()
 
-	if _, err := os.Stat(filepath.Join(ru.home, ".config/wingo")); os.IsNotExist(err) {
-		_ = userCmd(ru, true, "wingo", "--write-config").Run()
-	}
-
-	wingoCmd := userCmd(ru, true, "wingo")
-	if err := wingoCmd.Start(); err != nil {
-		log.Printf("[entrypoint] warning: start wingo: %v", err)
+	wmCmd := userCmd(ru, true, "xfwm4", "--compositor=off")
+	if err := wmCmd.Start(); err != nil {
+		log.Printf("[entrypoint] warning: start xfwm4: %v", err)
 	} else {
-		track(wingoCmd)
-		go func() { _ = wingoCmd.Wait() }()
+		track(wmCmd)
+		go func() { _ = wmCmd.Wait() }()
 	}
 
 	// Optional: preload Steam silently in the background so Big Picture opens instantly
