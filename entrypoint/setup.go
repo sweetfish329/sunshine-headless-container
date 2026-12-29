@@ -176,6 +176,10 @@ func setupSystemAndUser(ru *runtimeUser) {
 	// Fcitx5 Mozc profile
 	_ = writeFileOwned(filepath.Join(ru.home, ".config/fcitx5/profile"), mustTemplate("fcitx5-profile"), 0644, uid, gid)
 
+	// PipeWire headless audio stability (avoid xruns/crackling in containers without RTKit)
+	_ = writeFileOwned(filepath.Join(ru.home, ".config/pipewire/pipewire.conf.d/99-sunshine.conf"), mustTemplate("pipewire-sunshine.conf"), 0644, uid, gid)
+	_ = writeFileOwned(filepath.Join(ru.home, ".config/pipewire/pipewire-pulse.conf.d/99-sunshine.conf"), mustTemplate("pipewire-pulse-sunshine.conf"), 0644, uid, gid)
+
 	// PCManFM desktop grid (read-only)
 	_ = writeFileOwned(filepath.Join(ru.home, ".config/pcmanfm/default/desktop-items-0.conf"), mustTemplate("desktop-items-0.conf"), 0444, uid, gid)
 
